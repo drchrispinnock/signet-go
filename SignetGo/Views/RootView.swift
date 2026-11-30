@@ -4,6 +4,9 @@ import SwiftUI
 enum Sheet: Identifiable, Hashable {
     case send, receive, staking, rename, forget, exportKey, rememberKey, createAccount, addAddress, importAccount, exportWallet, networks, settings, connectDApp, dappRequest, bridge
     case createMultisig, addMultisig, signMultisig, submitMultisig, baking, governance, proofOfPossession, connectLedger, faucet
+    case scanQR, connectRemoteSigner, addAirGapAccount, moveAssets
+    /// Transfer of `model.tokenOperation` / `model.domainOperation` (upstream keeps them on the model).
+    case transferToken, transferDomain
     case nft(NFT)
     case nftOperation(NFTOperation)
     case nftDownload(NFTDownload)
@@ -27,7 +30,9 @@ struct RootView: View {
     @AppStorage(Appearance.key) private var appearance: Appearance = .system
     @AppStorage(Disclaimer.key) private var showsDisclaimer = true
     @State private var disclaimerShown = false
-    private let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    private let isTestHost = SignetApp.isTestHost
+    @State private var reminders = DomainReminderService.shared
+    @AppStorage(DomainReminderSettings.key) private var domainRemindersOn = true
 
     var body: some View {
         NavigationStack {
@@ -39,7 +44,7 @@ struct RootView: View {
                 }
             }
         }
-        .sheet(item: $sheet) { sheet in
+        .sheet(item: $sheet, onDismiss: routeAfterDismiss) { sheet in
             NavigationStack {
                 switch sheet {
                 case .send:
@@ -68,6 +73,15 @@ struct RootView: View {
                 case .proofOfPossession: ProofOfPossessionSheet(model: model)
                 case .connectLedger: ConnectLedgerSheet(model: model)
                 case .faucet: FaucetSheet(model: model)
+                case .connectRemoteSigner: ConnectRemoteSignerSheet(model: model)
+                case .moveAssets: MoveAssetsSheet(model: model)
+                case .scanQR: ScanQRView(model: model)
+                case .addAirGapAccount:
+                    if let accounts = model.airGapImport, !accounts.isEmpty { AddAirGapAccountSheet(model: model, accounts: accounts) }
+                case .transferToken:
+                    if let token = model.tokenOperation { TransferTokenSheet(model: model, token: token) }
+                case .transferDomain:
+                    if let domain = model.domainOperation { TransferDomainSheet(model: model, domain: domain) }
                 case .dappRequest:
                     if let request = model.dapps.current {
                         DAppRequestView(model: model, request: request).id(request.id)
@@ -94,6 +108,31 @@ struct RootView: View {
             if code != nil, sheet != .connectDApp { sheet = .connectDApp }
         }
         .preferredColorScheme(appearance.colorScheme)
+        // Tezos Domains expiry reminders: at launch, then once a day while the app runs; the
+        // alert waits until no sheet is up (upstream's rule: never on a half-finished operation).
+        .task {
+            guard !isTestHost else { return }
+            while !Task.isCancelled {
+                await checkDomainReminders()
+                try? await Task.sleep(for: .seconds(24 * 3600))
+            }
+        }
+        .onChange(of: domainRemindersOn) { Task { await checkDomainReminders() } }
+        .alert(reminders.pending?.title ?? "", isPresented: Binding(
+            get: { reminders.pending != nil && sheet == nil && !disclaimerShown },
+            set: { if !$0 { reminders.pending = nil } }
+        ), presenting: reminders.pending) { reminder in
+            if let url = reminder.url {
+                Button(reminder.button) { UIApplication.shared.open(url) }
+            }
+            Button("OK", role: .cancel) {}
+        } message: { reminder in
+            Text(reminder.message)
+        }
+        // Remembered passwords go when the device locks (as on the Mac when it sleeps or locks).
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            model.forgetRememberedPassphrases()
+        }
         .alert(Disclaimer.title, isPresented: $disclaimerShown) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -121,5 +160,33 @@ struct RootView: View {
             #endif
             await model.refresh()
         }
+    }
+
+    /// After Scan QR code has gone, upstream's `routePendingScan` says which sheet comes next by
+    /// its presentation flags; here that becomes the one `sheet`.
+    private func routeAfterDismiss() {
+        guard model.pendingScan != nil else {
+            // What a closed sheet worked on (upstream clears these as its sheets close).
+            model.airGapImport = nil
+            model.tokenOperation = nil
+            model.domainOperation = nil
+            return
+        }
+        model.routePendingScan()
+        if model.isPresentingConnectDApp { model.isPresentingConnectDApp = false; sheet = .connectDApp }
+        else if model.isPresentingImportAccount { model.isPresentingImportAccount = false; sheet = .importAccount }
+        else if model.isPresentingAddAddress { model.isPresentingAddAddress = false; sheet = .addAddress }
+        else if model.isPresentingSend { model.isPresentingSend = false; sheet = .send }
+        else if model.airGapImport != nil { sheet = .addAirGapAccount }
+    }
+
+    /// Looks up the names the user's accounts own, lists those due soon on the dashboard and
+    /// queues any reminder now due (upstream's `SignetApp.checkDomainReminders`).
+    private func checkDomainReminders() async {
+        guard domainRemindersOn else { model.expiringDomains = []; return }
+        guard let names = await model.ownedDomainNamesForReminders() else { return }
+        let now = Date()
+        model.expiringDomains = names.filter { DomainReminders.isDueSoon($0.expires, now: now) }.sorted { $0.expires < $1.expires }
+        await reminders.deliverDue(names, now: now)
     }
 }

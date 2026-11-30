@@ -93,7 +93,7 @@ struct NFTRules {
         if !sameLayer { return "Choose NFTs on one chain at a time." }
         if !transferable { return targets.count == 1 ? "This token cannot be transferred." : "One of these tokens cannot be transferred." }
         if targets.count > TokenTransferRequest.maxTokens { return "At most \(TokenTransferRequest.maxTokens) NFTs at once." }
-        if !model.canTransferTokens(on: layer) { return layer == 2 ? "Signet Go cannot sign for this account on Etherlink." : "Signet Go cannot sign for this account." }
+        if !model.canTransferTokens(on: layer) { return layer == 2 ? "Signet Go cannot sign for this account on \(Brand.l2)." : "Signet Go cannot sign for this account." }
         return nil
     }
 }
@@ -115,7 +115,7 @@ struct NFTTileView: View {
                 .overlay(alignment: .bottomLeading) {
                     HStack(spacing: 4) {
                         if nft.isMoving { Image(systemName: "play.circle.fill").foregroundStyle(.white).shadow(radius: 2) }
-                        if nft.isLayer2 { Image("EtherlinkLogo").resizable().frame(width: 16, height: 16) }
+                        if nft.isLayer2 { EtherlinkMark(size: 16) }
                     }
                     .padding(5)
                 }
@@ -171,7 +171,7 @@ struct NFTDetailView: View {
                 if nft.balance > 1 { LabeledContent("Editions held", value: NSDecimalNumber(decimal: nft.balance).stringValue) }
                 LabeledContent("Contract") { Text(Address(nft.contract).shortened()).font(.callout.monospaced()) }
                 LabeledContent("Token ID", value: nft.tokenId)
-                if nft.isLayer2 { LabeledContent("Chain", value: "Etherlink") }
+                if nft.isLayer2 { LabeledContent("Chain", value: model.network.l2Name) }
                 if nft.isMoving { LabeledContent("Artwork", value: "Video or sound") }
             }
             Section {
@@ -243,7 +243,7 @@ struct TransferNFTView: View {
     private var isBurn: Bool { operation.kind == .burn }
     private var wallet: Wallet? { submitted?.context.wallet ?? model.selectedWallet }
     private var network: Network { model.tokenNetwork(on: operation.layer) }
-    private var needsPassphrase: Bool { wallet?.keyKind == .encrypted }
+    private var needsPassphrase: Bool { model.needsPassphrase(for: wallet) }
     private var editions: Int { operation.nfts.reduce(0) { $0 + (counts[$1.id] ?? 1) } }
 
     private var request: TokenTransferRequest? {
@@ -299,7 +299,7 @@ struct TransferNFTView: View {
             }
             if let errorMessage { Section { Text(errorMessage).foregroundStyle(.red) } }
         }
-        .navigationTitle((isBurn ? "Burn" : "Transfer") + (operation.layer == 2 ? " on Etherlink" : ""))
+        .navigationTitle((isBurn ? "Burn" : "Transfer") + (operation.layer == 2 ? " on \(Brand.l2)" : ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             switch step {
@@ -354,10 +354,10 @@ struct TransferNFTView: View {
             } else if request != nil {
                 if let estimateError { Text(estimateError).foregroundStyle(.orange) } else { LabeledContent("Fee") { ProgressView() } }
             }
-            if needsPassphrase, let wallet { SecureField("Password for “\(wallet.alias)”", text: $passphrase) }
+            if let wallet, wallet.keyKind == .encrypted { PasswordField(model: model, wallet: wallet, text: $passphrase) }
         } footer: {
             if !model.canTransferTokens(on: operation.layer) {
-                Text(operation.layer == 2 ? "Transfers on Etherlink need Layer 2 on and a tz1, tz2 or tz3 account Signet Go can sign for." : "Signet Go cannot sign for this account.")
+                Text(operation.layer == 2 ? "Transfers on \(Brand.l2) need Layer 2 on and a tz1, tz2 or tz3 account Signet Go can sign for." : "Signet Go cannot sign for this account.")
             }
         }
     }

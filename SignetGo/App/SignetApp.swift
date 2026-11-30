@@ -1,7 +1,9 @@
 import SwiftUI
 
 @main
-struct SignetGoApp: App {
+struct SignetApp: App {
+    /// Signet's website (Settings > About).
+    static let websiteURL = URL(string: "https://signetwallet.org")!
     /// Under XCTest/Swift Testing the app is only the test host: nothing on disk is touched.
     static var isTestHost: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
 
@@ -34,7 +36,7 @@ struct SignetGoApp: App {
         )
     }
 
-    @State private var model = SignetGoApp.makeModel()
+    @State private var model = SignetApp.makeModel()
     @State private var appLock = AppLock()
 
     var body: some Scene {

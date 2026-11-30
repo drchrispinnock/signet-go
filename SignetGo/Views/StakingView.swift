@@ -22,7 +22,7 @@ struct StakingView: View {
     private var wallet: Wallet? { model.selectedWallet }
     private var info: DelegateInfo? { model.delegateInfo }
     private var balance: TezBalance? { model.tezBalance }
-    private var needsPassphrase: Bool { wallet?.keyKind == .encrypted }
+    private var needsPassphrase: Bool { model.needsPassphrase(for: wallet) }
     private var canOperate: Bool { wallet?.keyKind.canSign == true }
 
     var body: some View {
@@ -233,8 +233,8 @@ struct StakingView: View {
                 if case .unstake(let a) = op { LabeledContent("Amount", value: AssetBalance.format(a, symbol: "tz")) }
                 if let estimate { LabeledContent("Fee", value: AssetBalance.format(estimate.fee, symbol: "tz")) } else { LabeledContent("Fee") { ProgressView() } }
             }
-            if needsPassphrase, let wallet {
-                Section { SecureField("Password for “\(wallet.alias)”", text: $passphrase) }
+            if let wallet, wallet.keyKind == .encrypted {
+                Section { PasswordField(model: model, wallet: wallet, text: $passphrase) }
             }
             if let errorMessage { Section { Text(errorMessage).foregroundStyle(.red) } }
             Section {

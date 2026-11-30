@@ -48,7 +48,7 @@ struct AssetRowView: View {
     @ViewBuilder private var icon: some View {
         switch asset.kind {
         case .tez: Image("TezosToken").resizable().scaledToFit()
-        case .etherlink: Image("EtherlinkLogo").resizable().scaledToFit()
+        case .etherlink: Image(Brand.l2Logo).resizable().scaledToFit()
         case .shielded: EmptyView() // never enabled in Signet Go
         case .token:
             RemoteImage(urls: asset.iconURLs, maxPixelSize: 128) { image in

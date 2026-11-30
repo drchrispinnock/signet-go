@@ -190,6 +190,16 @@ struct ExportKeyView: View {
                         Text("What this device stores; it still needs this account's password. octez-client accepts both.")
                     }
                 }
+                if let wallet {
+                    let sheet = RecoverySheet(wallet: wallet, key: exported)
+                    Section {
+                        Button("Print Recovery Sheet…", systemImage: "printer") { RecoverySheetPrinter.print(sheet) }
+                    } footer: {
+                        Text(sheet.hasQRCode
+                             ? "A page with this key as a QR code\(sheet.isEncrypted ? " (still encrypted: write the password in the box by hand, or keep it apart)" : "") and in full, to bring the account back later with Scan QR code or Import account."
+                             : "This key is too long for one QR code: it prints over \(sheet.pageCount) pages, as several codes that Scan QR code joins and as text.")
+                    }
+                }
             } else if needsPassphrase, let wallet {
                 Section {
                     SecureField("Password for “\(wallet.alias)”", text: $passphrase)

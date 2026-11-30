@@ -28,6 +28,18 @@ FILES = [
     "ProofOfPossessionSheet.swift",
     # Ledger over Bluetooth (SignetGo/Platform/LedgerBLE.swift stands in for the USB layer).
     "ConnectLedgerSheet.swift",
+    # Move every asset from one account to another; fungible token and Tezos Domains transfers.
+    "MoveAssetsSheet.swift",
+    "TransferTokenSheet.swift",
+    "TransferDomainSheet.swift",
+    # Remote signers (octez-signer's protocol) and AirGap Vault accounts (from Scan QR code).
+    "ConnectRemoteSignerSheet.swift",
+    "AddAirGapAccountSheet.swift",
+    # The printed recovery sheet (Export secret key); SignetGo/Platform/RecoverySheetPrinting.swift
+    # prints it through UIKit instead of NSPrintOperation.
+    "RecoverySheet.swift",
+    # Remembered passwords (Settings > Passwords) in every sheet that signs.
+    "PasswordField.swift",
     # Get test tez, with the amount (within the faucet's limits).
     "FaucetSheet.swift",
 ]
@@ -51,7 +63,11 @@ def port(text: str) -> str:
     # Forms scroll on a phone.
     text = re.sub(r"\.scrollDisabled\(true\)", "", text)
     text = text.replace(".pickerStyle(.radioGroup)", ".pickerStyle(.inline)")
+    text = text.replace("Image(nsImage: NSApp.applicationIconImage)", 'Image("SignetRing")')
     text = text.replace("Image(nsImage:", "Image(uiImage:")
+    text = text.replace("-> NSImage?", "-> UIImage?")
+    # The Mac's print panel; the port has its own (RecoverySheetPrinting.swift).
+    text = re.sub(r"\n    /// Shows the print panel for the sheet.*?\n    }\n", "\n", text, flags=re.S)
     # The phone reaches a Ledger over Bluetooth, not USB (Nano X, Flex, Stax).
     text = text.replace("No Ledger found. Plug it in, unlock it and open the Tezos app.",
                         "No Ledger found. Turn on Bluetooth on your Nano X, Flex or Stax, unlock it and open the Tezos app. "

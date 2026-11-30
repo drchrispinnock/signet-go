@@ -12,7 +12,7 @@ import Testing
     }
 
     @Test @MainActor func theAppModelStartsWithShieldedOff() {
-        let model = SignetGoApp.makeModel(isTestHost: true)
+        let model = SignetApp.makeModel(isTestHost: true)
         #expect(!model.network.shieldedEnabled)
         #expect(model.shieldedWallet == nil)
     }

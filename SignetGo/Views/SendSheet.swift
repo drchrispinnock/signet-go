@@ -4,6 +4,9 @@ import SwiftUI
 enum ChainSide: String, CaseIterable, Identifiable {
     case tezos = "Tezos", etherlink = "Etherlink"
     var id: String { rawValue }
+    /// What the side is called on screen: Tezos, or the Layer 2's name (`Brand.l2`, or the
+    /// network's own rollup name such as Previewnet). Receive calls the second side "EVM".
+    func title(layer2: String = Brand.l2) -> String { self == .etherlink ? layer2 : rawValue }
 }
 
 /// Send tez, iOS: compose (recipient + amount), confirm (you → them, fee, total), then the
@@ -38,7 +41,10 @@ struct SendSheet: View {
         self.sender = sender
         self.wallets = model.wallets
         (layer1, layer2) = Self.capture(model)
-        _send = State(initialValue: Self.makeSend(model: model, sender: sender, wallets: model.wallets, context: layer1))
+        let send = Self.makeSend(model: model, sender: sender, wallets: model.wallets, context: layer1)
+        // A recipient handed over by Scan QR code; cleared when the sheet appears.
+        if let scanned = model.sendPrefill { send.recipientText = scanned.value }
+        _send = State(initialValue: send)
     }
 
     /// Both sides as they are now; the Etherlink side exists only when its network and service
@@ -51,7 +57,7 @@ struct SendSheet: View {
     }
 
     static func makeSend(model: WalletViewModel, sender: Wallet, wallets: [Wallet], context: SideContext) -> SendViewModel {
-        SendViewModel(
+        let send = SendViewModel(
             sender: sender,
             wallets: wallets,
             chain: context.chain,
@@ -61,6 +67,9 @@ struct SendSheet: View {
             signerProvider: { [model] wallet, passphrase in try MainActor.assumeIsolated { try model.signingKey(for: wallet, passphrase: passphrase) } },
             proofProvider: { [model] wallet, passphrase in try await model.proofOfPossession(for: wallet, passphrase: passphrase) }
         )
+        // Settings > Passwords: a remembered password stands in for the field.
+        send.rememberedPassphraseExpiry = { [model] in model.rememberedPassphraseExpiry(for: $0) }
+        return send
     }
 
     var body: some View {
@@ -96,6 +105,7 @@ struct SendSheet: View {
                 }
             }
         }
+        .onAppear { model.sendPrefill = nil }
         // Outstanding work from an earlier send (a lost reply) comes back before anything new.
         .task(id: side) { await send.recoverPending() }
         .onChange(of: side) { send = Self.makeSend(model: model, sender: sender, wallets: wallets, context: context) }
@@ -105,7 +115,7 @@ struct SendSheet: View {
 
     private var title: String {
         switch send.step {
-        case .compose: side == .etherlink ? "Send on Etherlink" : "Send tez"
+        case .compose: side == .etherlink ? "Send on \(context.network.l2Name)" : "Send tez"
         case .confirm, .sending: "Confirm"
         default: "Sent"
         }
@@ -128,7 +138,7 @@ private struct ComposeTransferView: View {
             if canSwitch {
                 Section {
                     Picker("Chain", selection: $side) {
-                        ForEach(ChainSide.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(ChainSide.allCases) { Text($0.title(layer2: network.l2Name)).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
@@ -294,6 +304,11 @@ private struct ConfirmTransferView: View {
                 Section {
                     SecureField("Password for “\(send.sender.alias)”", text: $send.passphrase)
                         .onSubmit { if !send.passphrase.isEmpty { Task { await send.send() } } }
+                }
+            } else if send.sender.keyKind == .encrypted, let until = send.rememberedPassphraseExpiry(send.sender) {
+                Section {
+                    Label("Password remembered until \(until.formatted(date: .omitted, time: .shortened))", systemImage: "key.fill")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
             }
             if let error = send.errorMessage {

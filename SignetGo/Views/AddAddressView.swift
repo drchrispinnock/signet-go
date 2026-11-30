@@ -66,6 +66,13 @@ struct AddAddressView: View {
         .sheet(isPresented: $scanning) {
             NavigationStack { QRScannerView(title: "Scan address") { address = ScannedRecipient.text(from: $0) } }
         }
+        .onAppear {
+            // An address handed over by Scan QR code.
+            if let scanned = model.addAddressPrefill {
+                address = scanned.value
+                model.addAddressPrefill = nil
+            }
+        }
         .task(id: address) {
             previewDomains = []
             suggestedName = nil

@@ -15,12 +15,18 @@ struct GovernanceSheet: View {
         case tezos = "Tezos"
         case etherlink = "Etherlink"
         var id: String { rawValue }
+        /// The tab's label: the Layer 2 follows the branding setting.
+        var title: String { self == .tezos ? rawValue : Brand.l2 }
     }
 
     @State private var tab: Tab = .tezos
 
     private var wallet: Wallet? { model.selectedWallet }
-    private var showsTabs: Bool { model.canGovernEtherlink }
+    private var isBaker: Bool { model.delegateInfo?.isBaker == true }
+    /// Both tabs only for a baker with Etherlink governance on; a voting key that is not a baker
+    /// has Etherlink alone.
+    private var showsTabs: Bool { model.canGovernEtherlink && isBaker }
+    private var shownTab: Tab { isBaker ? tab : .etherlink }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -33,21 +39,18 @@ struct GovernanceSheet: View {
             }
             if showsTabs {
                 Picker("", selection: $tab) {
-                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(Tab.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
-            switch tab {
+            switch shownTab {
             case .tezos: TezosGovernanceView(model: model, dismiss: { dismiss() })
             case .etherlink: EtherlinkGovernanceView(model: model, dismiss: { dismiss() })
             }
         }
         .padding(20)
-        .onAppear {
-            // An account that cannot vote on Tezos (a voting key that is not a baker) opens on Etherlink.
-            if showsTabs, model.delegateInfo?.isBaker != true { tab = .etherlink }
-        }
+
     }
 }
 
@@ -67,7 +70,7 @@ struct TezosGovernanceView: View {
     @State private var errorMessage: String?
 
     private var wallet: Wallet? { model.selectedWallet }
-    private var needsPassphrase: Bool { wallet?.keyKind == .encrypted }
+    private var needsPassphrase: Bool { model.needsPassphrase(for: wallet) }
     private var signsOnLedger: Bool { wallet?.keyKind == .ledger }
 
     var body: some View {
@@ -112,7 +115,7 @@ struct TezosGovernanceView: View {
     @ViewBuilder
     private var overview: some View {
         if model.delegateInfo?.isBaker != true {
-            Label("Tezos protocol voting is for bakers. This account is not a baker, so it can only vote on Etherlink.", systemImage: "info.circle")
+            Label("Tezos protocol voting is for bakers. This account is not a baker, so it can only vote on \(Brand.l2).", systemImage: "info.circle")
                 .foregroundStyle(.secondary)
         } else if let loadError {
             Label(loadError, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
@@ -242,7 +245,7 @@ struct TezosGovernanceView: View {
                 LabeledContent("Ballot", value: vote.title)
             }
             LabeledContent("Fee", value: "None (voting operations are free)")
-            if needsPassphrase, let wallet { SecureField("Password for “\(wallet.alias)”", text: $passphrase) }
+            if let wallet, wallet.keyKind == .encrypted { PasswordField(model: model, wallet: wallet, text: $passphrase) }
             if signsOnLedger { Text("Your Ledger will show this operation for approval.").font(.callout).foregroundStyle(.secondary) }
         }
         .formStyle(.grouped)

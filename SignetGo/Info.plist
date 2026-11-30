@@ -39,10 +39,17 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Signet Go connects to nodes and remote signers on your local network when you choose one.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Signet Go uses Bluetooth to reach your Ledger Nano X, Flex or Stax, which approves every signature on the device.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Signet Go uses the camera to scan QR codes: addresses to send to, and dApp pairing codes.</string>
+	<string>Signet Go uses the camera to scan QR codes: addresses, dApp pairing codes, keys from a recovery sheet, and AirGap Vault's codes.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Signet Go uses Face ID to unlock the app.</string>
 	<key>NSHumanReadableCopyright</key>

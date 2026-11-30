@@ -98,10 +98,12 @@ certificate of team `CP8YGC8C4P` (`DEVELOPMENT_TEAM` in `project.yml`).
   files listed there, plus `SignetGo/`. Target `SignetTests` compiles `upstream/SignetTests`
   less the excluded files (each with its reason) plus `Tests/SignetGoTests`. Both define
   `SIGNET_NO_SHIELDED`.
-- `SignetGo/App`: `SignetGoApp`, the composition root (`makeModel`, after upstream's
+- `SignetGo/App`: `SignetApp` (upstream's name, which shared code calls), the composition root (`makeModel`, after upstream's
   `SignetApp.makeModel`: no backups, no `~/.tezos-client` import, shielded store in memory).
 - `SignetGo/Platform`: replacements for Mac-only upstream files, same type names and API
-  (`LedgerHID` over Bluetooth LE, `PublicHTTPClient` on Network.framework, `ImageLoader`/`ArtworkCache` on `UIImage`, `QRCode` on Core Image) and iOS-only care
+  (`LedgerHID` over Bluetooth LE, `PublicHTTPClient` on Network.framework, `ImageLoader`/`ArtworkCache` on `UIImage`, `QRCode` on Core Image,
+  `DomainReminderService` publishing its alert for `RootView`, `AirGapPanel` (upstream's `presentPanel`/`closePanel` hook: a
+  window above the sheets), `RecoverySheetPrinting` through UIKit's print panel) and iOS-only care
   (`AppLock`: Face ID or passcode at launch and after a grace period, and the privacy cover,
   in a window of its own above the sheets; UI tests launch with `-appLockEnabled NO`;
   `WalletDirectory`: file protection for `Library/Application Support/Signet`, which is in
@@ -110,11 +112,14 @@ certificate of team `CP8YGC8C4P` (`DEVELOPMENT_TEAM` in `project.yml`).
   encrypted, 12-character minimum; apply it wherever a key is written) and `RecoveryPhrase`
   (BIP39 phrases in Swift; candidates to move upstream).
 - `SignetGo/Views`: iPhone views. One sheet at a time, routed by the `Sheet` enum in
-  `RootView`; dApp requests open by themselves when no other sheet is up. Upstream statics that upstream's tests call keep their
+  `RootView`; dApp requests open by themselves when no other sheet is up. Scan QR code (the
+  toolbar button left of the ••• menu, an iOS addition) sets upstream's `pendingScan`;
+  `RootView.routeAfterDismiss` runs `routePendingScan` and turns its `isPresenting…` flag into
+  the next `Sheet`. Token and domain transfers read `model.tokenOperation` / `domainOperation`. Upstream statics that upstream's tests call keep their
   names and signatures (`SendSheet.capture`).
 - `Tests/SignetGoTests`: the port's own tests (`NeverIncludedTests` guards Buy/TzEL staying out).
 - `Tests/SignetUITests`: XCTest UI tests typing into Watch an address from the welcome screen
-  and from the dashboard menu.
+  and from the dashboard menu, and the Scan QR code shortcut's place and sheet.
 
 `../signet` is the developer's book-writing checkout of the Mac repository (branch
 `book_preview`): never build from it or change it; the app builds from `upstream/` only.

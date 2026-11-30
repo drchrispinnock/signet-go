@@ -5,6 +5,8 @@ struct DashboardView: View {
     @Bindable var model: WalletViewModel
     @Binding var sheet: Sheet?
     @AppStorage(AppSettings.expertModeKey) private var expertMode = false
+    /// Settings > Experimental: one tez row holding Tezos and Layer 2 together.
+    @AppStorage(ConsolidatedBalances.key) private var consolidates = false
 
     var body: some View {
         List {
@@ -13,11 +15,17 @@ struct DashboardView: View {
                 ActionButtonsView(model: model, sheet: $sheet)
                     .listRowSeparator(.hidden)
             }
+            if !model.expiringDomains.isEmpty, !model.expiringDomainsDismissed {
+                Section {
+                    ExpiringDomainsNotice(model: model)
+                        .listRowBackground(Color.orange.opacity(0.1))
+                }
+            }
             if model.accountNotOnChain {
                 Section { AccountNotOnChainView(model: model) }
             } else {
                 Section {
-                    ForEach(model.assets) { AssetRowView(asset: $0) }
+                    ForEach(consolidates ? AssetBalance.consolidated(model.assets) : model.assets) { AssetRowView(asset: $0) }
                     if let wallet = model.selectedWallet {
                         DelegateRowView(model: model) {
                             if wallet.address.isContract {
@@ -32,20 +40,26 @@ struct DashboardView: View {
                 }
             }
             Section {
-                Picker("Activity", selection: $model.activityTab) {
-                    Text("Activity").tag(WalletViewModel.ActivityTab.transactions)
-                    Text("Tokens").tag(WalletViewModel.ActivityTab.assets)
-                    Text("NFTs").tag(WalletViewModel.ActivityTab.nfts)
+                // Domains only where Tezos Domains exists (Mainnet).
+                Picker("Activity", selection: Binding(get: { model.shownActivityTab }, set: { model.activityTab = $0 })) {
+                    ForEach(model.activityTabs, id: \.self) { tab in
+                        switch tab {
+                        case .transactions: Text("Activity").tag(tab)
+                        case .assets: Text("Tokens").tag(tab)
+                        case .nfts: Text("NFTs").tag(tab)
+                        case .domains: Text("Domains").tag(tab)
+                        }
+                    }
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
-                if model.filtersLayers {
-                    LayerToggles(shown: $model.shownLayers)
+                if model.filtersLayers, model.shownActivityTab != .domains {
+                    LayerToggles(shown: $model.shownLayers, layer2Name: model.network.l2Name)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
-                switch model.activityTab {
+                switch model.shownActivityTab {
                 case .nfts:
                     NFTGridSection(model: model, sheet: $sheet)
                 case .transactions:
@@ -58,7 +72,22 @@ struct DashboardView: View {
                         Text(model.isLoading ? "Loading…" : "No tokens.").foregroundStyle(.secondary)
                     }
                     PortfolioStateNote(state: model.portfolioState)
-                    ForEach(model.visibleTokens) { AssetRowView(asset: $0) }
+                    ForEach(model.visibleTokens) { token in
+                        AssetRowView(asset: token)
+                            .contextMenu {
+                                if model.canTransferToken(token) {
+                                    Button("Transfer…", systemImage: "arrow.right.circle") {
+                                        model.tokenOperation = token
+                                        sheet = .transferToken
+                                    }
+                                }
+                                if case .token(let contract, _) = token.kind {
+                                    Button("Copy contract address", systemImage: "doc.on.doc") { UIPasteboard.general.string = contract }
+                                }
+                            }
+                    }
+                case .domains:
+                    DomainListSection(model: model, sheet: $sheet)
                 }
             }
             if let error = model.errorMessage {
@@ -83,6 +112,11 @@ struct DashboardView: View {
             ToolbarItem(placement: .topBarLeading) {
                 AccountSwitcher(model: model)
             }
+            // Scan QR code, beside the menu: pairing codes, addresses, keys, AirGap Vault.
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { sheet = .scanQR } label: { Image(systemName: "qrcode.viewfinder") }
+                    .accessibilityLabel("Scan QR code")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if model.selectedWallet != nil {
@@ -100,13 +134,17 @@ struct DashboardView: View {
                     Button("Create account…", systemImage: "plus") { sheet = .createAccount }
                     Button("Import account…", systemImage: "key") { sheet = .importAccount }
                     Button("Connect Ledger…", systemImage: "lock.rectangle.stack") { sheet = .connectLedger }
+                    Button("Connect remote signer…", systemImage: "server.rack") { sheet = .connectRemoteSigner }
+                    Button("Scan QR code…", systemImage: "qrcode.viewfinder") { sheet = .scanQR }
                     Button("Watch an address…", systemImage: "eye") { sheet = .addAddress }
                     Button("Export wallet…", systemImage: "square.and.arrow.up") { sheet = .exportWallet }
                     Divider()
                     Button("dApps…", systemImage: "app.connected.to.app.below.fill") { sheet = .connectDApp }
                     if model.canBridge {
-                        Button("Bridge to Etherlink…", systemImage: "arrow.left.arrow.right") { sheet = .bridge }
+                        Button("Bridge…", systemImage: "arrow.left.arrow.right") { sheet = .bridge }
                     }
+                    Button("Move assets…", systemImage: "shippingbox") { sheet = .moveAssets }
+                        .disabled(!model.canMoveAssets)
                     if expertMode {
                         Section("Expert") {
                             if model.canProveSelectedKey {
@@ -188,7 +226,13 @@ struct AccountHeaderView: View {
                         Text(wallet.alias).font(.headline)
                         if wallet.address.isContract { BadgeLabel(text: "Contract") }
                         else if wallet.keyKind == .none { BadgeLabel(text: "Watch only") }
-                        if wallet.isSessionOnly { BadgeLabel(text: "This session") }
+                        if wallet.isSessionOnly { BadgeLabel(text: "This session", tint: .orange) }
+                        switch wallet.keyKind {
+                        case .ledger: BadgeLabel(text: "Ledger")
+                        case .airgap: BadgeLabel(text: "AirGap")
+                        case .remote: BadgeLabel(text: "Remote signer")
+                        default: EmptyView()
+                        }
                     }
                     Button {
                         UIPasteboard.general.string = wallet.address.value
@@ -212,12 +256,13 @@ struct AccountHeaderView: View {
 
 struct BadgeLabel: View {
     let text: String
+    var tint: Color?
     var body: some View {
         Text(text)
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(.secondary.opacity(0.15)))
-            .foregroundStyle(.secondary)
+            .background(Capsule().fill((tint ?? .secondary).opacity(0.15)))
+            .foregroundStyle(tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
     }
 }
 
@@ -286,11 +331,13 @@ struct AccountNotOnChainView: View {
 /// layers it leaves lit (upstream's LayerToggles).
 struct LayerToggles: View {
     @Binding var shown: Set<Int>
+    var layer2Name = Brand.l2
+    @AppStorage(LayerMarks.key) private var marks: LayerMarks = .logos
 
     var body: some View {
         HStack(spacing: 8) {
             chip(layer: 1, logo: "TezosToken", name: "Tezos")
-            chip(layer: 2, logo: "EtherlinkLogo", name: "Etherlink")
+            chip(layer: 2, logo: Brand.l2MiniLogo, name: layer2Name)
             Spacer()
         }
     }
@@ -301,7 +348,10 @@ struct LayerToggles: View {
             if on { shown.remove(layer) } else { shown.insert(layer) }
         } label: {
             HStack(spacing: 4) {
-                Image(logo).resizable().frame(width: 16, height: 16)
+                switch marks {
+                case .logos: Image(logo).resizable().frame(width: 16, height: 16)
+                case .labels: Text("L\(layer)").font(.caption.weight(.semibold).monospacedDigit())
+                }
                 Text(name).font(.caption)
             }
             .padding(.horizontal, 10).padding(.vertical, 5)
@@ -311,5 +361,29 @@ struct LayerToggles: View {
         .buttonStyle(.plain)
         .accessibilityLabel(name)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// The mark beside a layer 2 row's figure or on its tile, so a list reads "on Etherlink": the
+/// Layer 2's small logo, or an L2 capsule, as Settings' "Layer marks" says (upstream's).
+struct EtherlinkMark: View {
+    var size: CGFloat = 14
+    @AppStorage(LayerMarks.key) private var marks: LayerMarks = .logos
+
+    var body: some View {
+        Group {
+            switch marks {
+            case .logos:
+                Image(Brand.l2MiniLogo).resizable().scaledToFit().frame(width: size, height: size)
+            case .labels:
+                Text("L2")
+                    .font(.system(size: size * 0.62, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, size * 0.28)
+                    .frame(height: size)
+                    .background(Capsule().fill(Color.accentColor))
+            }
+        }
+        .accessibilityLabel("On \(Brand.l2)")
     }
 }

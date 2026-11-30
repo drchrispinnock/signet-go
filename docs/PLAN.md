@@ -19,6 +19,10 @@ Upstream files that cannot build on iOS get replacements in this repository:
 | `PublicHTTPClient` | runs `/usr/bin/curl` via `Process` | Network.framework connection to the validated public IP, TLS SNI/hostname validation kept, same byte/time/slot limits |
 | `LedgerHID` | IOKit USB HID | `LedgerBLE.swift`: CoreBluetooth transport (Nano X, Flex, Stax), same interface; not yet tested with a device |
 | `ImageLoader`, `ArtworkCache`, `QRCode`, `Appearance` | `NSImage`, `NSApp` | UIKit equivalents |
+| `QRScanner` (AVFoundation camera list, pasteboard) | macOS capture devices, `NSPasteboard` | AVFoundation `CameraScanner` (`QRScannerView.swift`), photos and `UIPasteboard` in `ScanQRView` |
+| `DomainReminderService` | `NSAlert` on the main window | same API; the alert is `RootView`'s, shown once no sheet is up |
+| AirGap signing panel (`presentPanel`/`closePanel`, upstream's hook off the Mac) | AppKit sheet | `AirGapPanel.swift`: a window of its own above the sheets |
+| `RecoverySheetPrinter.print` | `NSPrintOperation` | `RecoverySheetPrinting.swift`: the same PDF through `UIPrintInteractionController` |
 | `UpdaterService` | Sparkle | none: TestFlight / App Store |
 
 ## Features
@@ -45,6 +49,11 @@ on the iOS simulator.
 | App lock (Face ID / passcode, grace period) and app-switcher privacy cover | v1 |
 | Version from git: numeric tag as the version, commit count as the build | v1 |
 | Secure Enclave (secret wrapping, tz3 device keys) | after the Mac version has it |
+| Upstream to 567f33a (30 November 2026): Scan QR code (camera, photo, clipboard; keys over several codes; AirGap Vault accounts), with a **QR shortcut left of the ••• menu** (iOS only) | v1 |
+| Domains tab, domain transfers, expiry reminders (alert in the app, dashboard notice); fungible token transfers; Move assets | v1 |
+| Remote signers (HTTP, HTTPS, TCP), AirGap Vault accounts and signing (panel above the sheets) | v1 |
+| Etherlink → Tezos slow withdrawals; Etherlink 8.0 EVM alias in Receive | v1 |
+| Remembered passwords (Settings > Passwords; forgotten when the device locks), recovery sheet printing, experimental Layer 2 branding / layer marks / consolidated balances | v1 |
 
 **Not included:**
 
@@ -58,6 +67,9 @@ on the iOS simulator.
   `WalletViewModel` into its own object, the `ChainService` deposit/burn calls into a separate
   protocol, a bridge bundle built without `tzel.js`/`shield.js`), so it is not in the iOS binary.
   TzEL is still changing, which argues for doing that refactor before it grows further.
+- **Getting Started** (the book's chapter bundled in the Mac app): written for the Mac and walks
+  through Buy, so the iOS app links the website instead. "Arrange NFTs by address" does not apply
+  (downloads go to Photos or Files).
 - Wallet directory switching, `~/.signet_backups` generations (the device backup and Export wallet
   replace them), importing `~/.tezos-client`, Sparkle.
 
@@ -93,38 +105,51 @@ backups.
   keys (tz3 signed inside the Enclave, never exportable, recoverable only through a multisig
   with a phrase key as co-signer).
 
-## Where things stand (2026-11-14)
+## Where things stand (2026-11-30)
 
-Done and committed on `main`; `upstream/` points at upstream `main` 313fd83 (the iOS changes are
-merged there). All 403 unit tests and the two UI tests pass on the iOS simulator. The app runs
-on the developer's iPhone 17 (built and installed with the commands in `CLAUDE.md`), with the
-wallet in `Library/Application Support/Signet` (an existing account migrated there).
+`upstream/` points at upstream `main` 567f33a (165 commits on from 313fd83): every feature the Mac
+app gained since is ported (table above). All 505 unit tests and the three UI tests pass on the
+iOS 27.2 simulator (iPhone 18 Pro; Xcode 27.2 needed `sudo xcodebuild -runFirstLaunch` first).
 
-Not yet tried on the iPhone: the app lock and privacy cover (simulator only: the lock screen and
-iOS's passcode prompt appear; Face ID itself needs the phone), and Ledger over Bluetooth.
+New on iOS with this bump:
+
+- Toolbar: a **Scan QR code** button just left of the ••• menu (`ScanQRShortcutUITests`); also in
+  the menu and on the welcome screen ("Import from QR code"). Routing after the scan is upstream's
+  `routePendingScan`, turned into the one `Sheet` by `RootView.routeAfterDismiss`.
+- Ported by `scripts/port-views.py`: Move assets, Transfer token, Transfer domain, Connect remote
+  signer, Add AirGap account, `PasswordField`, `RecoverySheet`. Hand-written: `ScanQRView`,
+  `DomainViews` (Domains tab, expiring-names notice), Bridge withdrawals, Receive's 8.0 alias,
+  Settings' Passwords / Notifications / Experimental sections, header tags (Ledger, AirGap, Remote signer).
+- `SignetGoApp` is now `SignetApp`, upstream's name, which shared code calls (`isTestHost`), so
+  `TestHostIsolationTests` compiles here.
+- Info.plist: `NSAllowsLocalNetworking` and a local network usage string, so plain HTTP reaches
+  local nodes and remote signers as upstream's `EndpointPolicy` allows.
+
+Tried on the iPhone: Scan QR code imported a key. The scanner is AVFoundation (a capture session
+with a QR metadata output): VisionKit's `DataScannerViewController` ran the camera but drew no
+picture inside a sheet on the device. Mainnet imports still require a password (`KeyPolicy`), as
+decided; the Secure Enclave work (`ENCLAVE.md`) is what should make that painless.
+
+Not tried on a device: the camera scanner in continuous mode (animated AirGap codes, several
+recovery-sheet codes at once), AirGap signing, remote signers over the LAN, printing.
 
 Next, in order:
 
-1. **Bug: typing into "Watch an address" fails on the iPhone.** Not reproduced: both UI tests
-   (welcome screen; dashboard ••• menu with an account) type into it on the simulator. Ask the
-   developer: which way it was opened, whether the keyboard appeared, whether the field took a
-   cursor, whether a hardware/Bluetooth keyboard is paired. Then run the UI tests on the phone
-   (`-destination 'id=<device id>'`). Beware: a simulator with a hardware keyboard keeps the
-   on-screen keyboard below the screen (Safari too), which looks like this bug and is not.
-2. Install the current build on the iPhone and try the app lock (launch, grace period, turning it
-   off, the cover in the app switcher, a dApp round trip through Safari) and a Shadownet
-   shake-down (create, send, stake, dApp).
-3. Decide: Face ID for key passwords (the password in the Keychain, this device only, released
-   by Face ID). Waiting on the developer, since it is close to the Secure Enclave work that is
-   to be done on the Mac first (`ENCLAVE.md`).
-4. TestFlight: needs an App Store Connect record for `org.tezos.signet.go` (the developer makes
-   it), then a first tag (`v0.1`) so the version is stamped, and an archive build.
-5. Polish: launch screen, iPad layout, Dynamic Type.
-6. Ledger over Bluetooth with a real Nano X / Flex / Stax.
+1. On the iPhone: the Scan shortcut with a real pairing code, an address and a printed recovery
+   sheet; Domains tab and a reminder on mainnet; a Shadownet withdrawal from Etherlink.
+2. Still open from before: the "Watch an address" typing report (UI tests pass on the
+   simulator; ask which way it was opened and whether a hardware keyboard is paired), the app
+   lock on the phone, Face ID for key passwords (waits on `ENCLAVE.md`), TestFlight (App Store
+   Connect record, then a `v0.1` tag), polish (launch screen, iPad, Dynamic Type), Ledger over
+   Bluetooth with a device.
 
 ## Upstream changes needed
 
-None outstanding. The first set (iOS wallet folder in `TezosClientStore`, the process-based
+- `SignetTests/Layer2BrandingTests.swift` imports AppKit unconditionally (its AppKit test is
+  already behind `#if canImport(AppKit)`); guard the import too and drop the exclusion in
+  `project.yml`.
+
+Earlier ones are done. The first set (iOS wallet folder in `TezosClientStore`, the process-based
 lock tests kept off iOS, the first `SIGNET_NO_SHIELDED` use in a test) landed on upstream `main`
 in 313fd83.
 

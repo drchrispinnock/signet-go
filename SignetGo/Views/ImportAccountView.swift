@@ -51,6 +51,14 @@ struct ImportAccountView: View {
         self.model = model
         _alias = State(initialValue: model.suggestedAlias(base: "Imported"))
         _encrypt = State(initialValue: model.network.isMainnet)
+        // A key or phrase handed over by Scan QR code; taken (and cleared) when the sheet appears.
+        switch model.importPrefill {
+        case .secretKey(let key): _secretKeyText = State(initialValue: key)
+        case .recoveryPhrase(let words):
+            _source = State(initialValue: .phrase)
+            _phrase = State(initialValue: words)
+        case nil: break
+        }
     }
 
     private var trimmedAlias: String { alias.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -105,6 +113,11 @@ struct ImportAccountView: View {
             ToolbarItem(placement: .confirmationAction) {
                 if isImporting { ProgressView() } else { Button("Import", action: importAccount).disabled(!canImport) }
             }
+        }
+        .onAppear {
+            guard model.importPrefill != nil else { return }
+            model.importPrefill = nil
+            refreshPreview()
         }
         .onChange(of: source) { refreshPreview() }
         .onChange(of: phrase) { refreshPreview() }

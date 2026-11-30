@@ -26,8 +26,16 @@ struct WelcomeView: View {
                     Label("Import an account", systemImage: "key").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                Button { sheet = .scanQR } label: {
+                    Label("Import from QR code", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
                 Button { sheet = .connectLedger } label: {
                     Label("Connect a Ledger", systemImage: "lock.rectangle.stack").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                Button { sheet = .connectRemoteSigner } label: {
+                    Label("Connect a remote signer", systemImage: "server.rack").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 Button { sheet = .addAddress } label: {

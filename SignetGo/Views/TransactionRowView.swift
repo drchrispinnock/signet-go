@@ -45,7 +45,10 @@ struct TransactionRowView: View {
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 2) {
-                    figure
+                    HStack(spacing: 4) {
+                        if transaction.isLayer2 { EtherlinkMark() }
+                        figure
+                    }
                     if transaction.direction != .incoming, transaction.fee > 0 {
                         Text("fee \(AssetBalance.format(transaction.fee, symbol: "tz"))")
                             .font(.caption2.monospacedDigit()).foregroundStyle(.tertiary)
@@ -89,7 +92,7 @@ struct TransactionRowView: View {
             switch role {
             case .weDelegated: return "Delegated to \(party.name)"
             case .weUndelegated: return "Undelegated"
-            case .delegatorJoined: return "\(party.name) delegated to you"
+            case .delegatorJoined: return "\(party.name) delegated"
             case .delegatorLeft: return "\(party.name) undelegated"
             case .delegatorMoved: return "\(party.name) moved their delegation"
             }

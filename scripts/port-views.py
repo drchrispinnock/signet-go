@@ -32,8 +32,8 @@ FILES = [
     "MoveAssetsSheet.swift",
     "TransferTokenSheet.swift",
     "TransferDomainSheet.swift",
-    # Remote signers (octez-signer's protocol) and AirGap Vault accounts (from Scan QR code).
-    "ConnectRemoteSignerSheet.swift",
+    # AirGap Vault accounts (from Scan QR code). Connect Remote Signer is left out on purpose:
+    # not expected on a phone (docs/PLAN.md).
     "AddAirGapAccountSheet.swift",
     # The printed recovery sheet (Export secret key); SignetGo/Platform/RecoverySheetPrinting.swift
     # prints it through UIKit instead of NSPrintOperation.

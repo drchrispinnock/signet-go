@@ -8,7 +8,7 @@ struct NetworksView: View {
     @AppStorage(AppSettings.showsTestNetworksKey) private var showsTestNetworks = true
     @State private var editing: String?
 
-    private var networks: [Network] { Network.all.filter { showsTestNetworks || $0.isMainnet || $0.name == model.network.name } }
+    private var networks: [Network] { model.offeredNetworks.filter { showsTestNetworks || $0.isMainnet || $0.name == model.network.name } }
 
     var body: some View {
         List {
@@ -123,9 +123,9 @@ struct NetworkDetailView: View {
                     .buttonStyle(.borderless)
                 }
             } header: {
-                Text("Layer 2 (Etherlink)")
+                Text("Layer 2 (\(Brand.l2))")
             } footer: {
-                Text("With Layer 2 on, the dashboard shows each tz1, tz2 or tz3 account's balance on Etherlink, and Send, Receive and Bridge can work there.")
+                Text("With Layer 2 on, the dashboard shows each tz1, tz2 or tz3 account's balance on \(Brand.l2), and Send, Receive and Bridge can work there.")
             }
             if model.isL2Enabled(for: base) {
                 Section {
@@ -139,10 +139,18 @@ struct NetworkDetailView: View {
                                    useDefault: { model.useDefaultEtherlinkGovernanceContract(for: process, in: base) })
                             .id("\(base.name)/governance/\(process.rawValue)")
                     }
+                    SettingRow(title: "Voting rights contract",
+                               current: model.etherlinkVotingContract(in: base),
+                               defaultValue: base.defaultEtherlinkVotingContract?.value ?? "",
+                               prompt: "KT1… (empty: the one the governance contracts name)",
+                               apply: { model.setEtherlinkVotingContract($0, in: base) },
+                               problem: { _ in "Enter the voting-rights contract's address (KT1…), or leave it empty to use the one the governance contracts name." },
+                               useDefault: { model.useDefaultEtherlinkVotingContract(in: base) })
+                        .id("\(base.name)/governance/voting")
                 } header: {
-                    Text("Etherlink governance")
+                    Text("\(Brand.l2) governance")
                 } footer: {
-                    Text("Etherlink's kernel-upgrade votes on layer 1 (\(base.defaultEtherlinkGovernance.isEmpty ? "none shipped for \(base.name)" : "mainnet's are shipped")). Leave a field empty to do without that process.")
+                    Text("\(Brand.l2)'s kernel-upgrade votes on layer 1 (\(base.defaultEtherlinkGovernance.isEmpty ? "none shipped for \(base.name)" : "mainnet's are shipped")); with one set, Governance gains a \(Brand.l2) tab for bakers and their voting keys. The voting-rights contract says which accounts vote for which bakers. Leave a field empty to do without that process.")
                 }
             }
             Section {
@@ -188,7 +196,7 @@ struct NetworkDetailView: View {
     }
 
     private func warningText(_ identity: NodeIdentity, layer: NodeMonitor.Layer) -> String {
-        let name = layer == .two ? "\(base.name)'s Etherlink" : base.name
+        let name = layer == .two ? "\(base.name)'s \(Brand.l2)" : base.name
         switch identity {
         case .mismatch(let found, let expected): return "This node serves chain \(found), not \(name) (\(expected)). Signet Go would show it in red and refuse to sign through it."
         case .unchecked(let reason): return "Signet Go could not check which chain this node serves. \(reason)."

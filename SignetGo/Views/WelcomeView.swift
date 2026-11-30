@@ -34,10 +34,6 @@ struct WelcomeView: View {
                     Label("Connect a Ledger", systemImage: "lock.rectangle.stack").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-                Button { sheet = .connectRemoteSigner } label: {
-                    Label("Connect a remote signer", systemImage: "server.rack").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
                 Button { sheet = .addAddress } label: {
                     Label("Watch an address", systemImage: "eye").frame(maxWidth: .infinity)
                 }

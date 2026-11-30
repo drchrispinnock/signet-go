@@ -45,7 +45,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Signet Go connects to nodes and remote signers on your local network when you choose one.</string>
+	<string>Signet Go connects to a node on your local network when you choose one.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Signet Go uses Bluetooth to reach your Ledger Nano X, Flex or Stax, which approves every signature on the device.</string>
 	<key>NSCameraUsageDescription</key>

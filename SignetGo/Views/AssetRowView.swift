@@ -34,7 +34,11 @@ struct AssetRowView: View {
                     HStack {
                         Text(line.label).foregroundStyle(.secondary)
                         Spacer()
-                        Text(AssetBalance.format(line.amount, symbol: asset.symbol)).monospacedDigit()
+                        if let unavailable = line.unavailable {
+                            Text(unavailable).foregroundStyle(.secondary)
+                        } else {
+                            Text(AssetBalance.format(line.amount, symbol: asset.symbol)).monospacedDigit()
+                        }
                     }
                     .font(.callout)
                     .padding(.leading, 50)

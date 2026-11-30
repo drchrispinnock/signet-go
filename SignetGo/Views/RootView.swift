@@ -4,7 +4,7 @@ import SwiftUI
 enum Sheet: Identifiable, Hashable {
     case send, receive, staking, rename, forget, exportKey, rememberKey, createAccount, addAddress, importAccount, exportWallet, networks, settings, connectDApp, dappRequest, bridge
     case createMultisig, addMultisig, signMultisig, submitMultisig, baking, governance, proofOfPossession, connectLedger, faucet
-    case scanQR, connectRemoteSigner, addAirGapAccount, moveAssets
+    case scanQR, addAirGapAccount, moveAssets
     /// Transfer of `model.tokenOperation` / `model.domainOperation` (upstream keeps them on the model).
     case transferToken, transferDomain
     case nft(NFT)
@@ -73,7 +73,6 @@ struct RootView: View {
                 case .proofOfPossession: ProofOfPossessionSheet(model: model)
                 case .connectLedger: ConnectLedgerSheet(model: model)
                 case .faucet: FaucetSheet(model: model)
-                case .connectRemoteSigner: ConnectRemoteSignerSheet(model: model)
                 case .moveAssets: MoveAssetsSheet(model: model)
                 case .scanQR: ScanQRView(model: model)
                 case .addAirGapAccount:

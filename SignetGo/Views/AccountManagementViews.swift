@@ -84,6 +84,7 @@ struct ForgetAccountView: View {
         return switch wallet?.keyKind {
         case .unencrypted, .encrypted: "Signet Go holds this account's secret key. Forgetting deletes it from this device. Without another copy of the key, an exported wallet or the recovery phrase, the account and its tez are lost."
         case .ledger: "This account's key stays on your Ledger; Signet Go will only forget how to reach it."
+        case .airgap: "This account's key stays in AirGap Vault on your other phone; Signet Go will only forget its address and public key. You can scan the Vault's Pair Account code again later."
         case .remote, .unknown: "Signet Go will forget this account's signer entry. The key itself lives elsewhere and is not touched."
         default: "This is an address-book entry. Signet Go will forget the name and address; nothing else changes."
         }

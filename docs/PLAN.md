@@ -51,7 +51,7 @@ on the iOS simulator.
 | Secure Enclave (secret wrapping, tz3 device keys) | after the Mac version has it |
 | Upstream to 567f33a (30 November 2026): Scan QR code (camera, photo, clipboard; keys over several codes; AirGap Vault accounts), with a **QR shortcut left of the ••• menu** (iOS only) | v1 |
 | Domains tab, domain transfers, expiry reminders (alert in the app, dashboard notice); fungible token transfers; Move assets | v1 |
-| Remote signers (HTTP, HTTPS, TCP), AirGap Vault accounts and signing (panel above the sheets) | v1 |
+| AirGap Vault accounts and signing (panel above the sheets) | v1 |
 | Etherlink → Tezos slow withdrawals; Etherlink 8.0 EVM alias in Receive | v1 |
 | Remembered passwords (Settings > Passwords; forgotten when the device locks), recovery sheet printing, experimental Layer 2 branding / layer marks / consolidated balances | v1 |
 
@@ -67,6 +67,9 @@ on the iOS simulator.
   `WalletViewModel` into its own object, the `ChainService` deposit/burn calls into a separate
   protocol, a bridge bundle built without `tzel.js`/`shield.js`), so it is not in the iOS binary.
   TzEL is still changing, which argues for doing that refactor before it grows further.
+- **Connect Remote Signer**: not expected on a phone, so there is no entry point. Upstream's
+  remote-signer code is compiled (the model carries it), so an account that comes with one in an
+  imported octez wallet still signs and is tagged "Remote signer".
 - **Getting Started** (the book's chapter bundled in the Mac app): written for the Mac and walks
   through Buy, so the iOS app links the website instead. "Arrange NFTs by address" does not apply
   (downloads go to Photos or Files).
@@ -116,14 +119,14 @@ New on iOS with this bump:
 - Toolbar: a **Scan QR code** button just left of the ••• menu (`ScanQRShortcutUITests`); also in
   the menu and on the welcome screen ("Import from QR code"). Routing after the scan is upstream's
   `routePendingScan`, turned into the one `Sheet` by `RootView.routeAfterDismiss`.
-- Ported by `scripts/port-views.py`: Move assets, Transfer token, Transfer domain, Connect remote
-  signer, Add AirGap account, `PasswordField`, `RecoverySheet`. Hand-written: `ScanQRView`,
+- Ported by `scripts/port-views.py`: Move assets, Transfer token, Transfer domain,
+  Add AirGap account, `PasswordField`, `RecoverySheet`. Hand-written: `ScanQRView`,
   `DomainViews` (Domains tab, expiring-names notice), Bridge withdrawals, Receive's 8.0 alias,
   Settings' Passwords / Notifications / Experimental sections, header tags (Ledger, AirGap, Remote signer).
 - `SignetGoApp` is now `SignetApp`, upstream's name, which shared code calls (`isTestHost`), so
   `TestHostIsolationTests` compiles here.
 - Info.plist: `NSAllowsLocalNetworking` and a local network usage string, so plain HTTP reaches
-  local nodes and remote signers as upstream's `EndpointPolicy` allows.
+  a local node as upstream's `EndpointPolicy` allows.
 
 Tried on the iPhone: Scan QR code imported a key. The scanner is AVFoundation (a capture session
 with a QR metadata output): VisionKit's `DataScannerViewController` ran the camera but drew no
@@ -131,7 +134,7 @@ picture inside a sheet on the device. Mainnet imports still require a password (
 decided; the Secure Enclave work (`ENCLAVE.md`) is what should make that painless.
 
 Not tried on a device: the camera scanner in continuous mode (animated AirGap codes, several
-recovery-sheet codes at once), AirGap signing, remote signers over the LAN, printing.
+recovery-sheet codes at once), AirGap signing, printing.
 
 Next, in order:
 

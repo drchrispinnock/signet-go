@@ -134,7 +134,6 @@ struct DashboardView: View {
                     Button("Create account…", systemImage: "plus") { sheet = .createAccount }
                     Button("Import account…", systemImage: "key") { sheet = .importAccount }
                     Button("Connect Ledger…", systemImage: "lock.rectangle.stack") { sheet = .connectLedger }
-                    Button("Connect remote signer…", systemImage: "server.rack") { sheet = .connectRemoteSigner }
                     Button("Scan QR code…", systemImage: "qrcode.viewfinder") { sheet = .scanQR }
                     Button("Watch an address…", systemImage: "eye") { sheet = .addAddress }
                     Button("Export wallet…", systemImage: "square.and.arrow.up") { sheet = .exportWallet }

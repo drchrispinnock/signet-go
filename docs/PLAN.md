@@ -20,7 +20,7 @@ Upstream files that cannot build on iOS get replacements in this repository:
 | `LedgerHID` | IOKit USB HID | `LedgerBLE.swift`: CoreBluetooth transport (Nano X, Flex, Stax), same interface; not yet tested with a device |
 | `ImageLoader`, `ArtworkCache`, `QRCode`, `Appearance` | `NSImage`, `NSApp` | UIKit equivalents |
 | `QRScanner` (AVFoundation camera list, pasteboard) | macOS capture devices, `NSPasteboard` | AVFoundation `CameraScanner` (`QRScannerView.swift`), photos and `UIPasteboard` in `ScanQRView` |
-| `DomainReminderService` | `NSAlert` on the main window | same API; the alert is `RootView`'s, shown once no sheet is up |
+| `DomainReminderService` (alert) | `NSAlert` on the main window | upstream's file is compiled; `DomainReminderAlert.swift` supplies its off-Mac hooks (`freeMainWindow`, `present`) with a `UIAlertController` once nothing is presented |
 | AirGap signing panel (`presentPanel`/`closePanel`, upstream's hook off the Mac) | AppKit sheet | `AirGapPanel.swift`: a window of its own above the sheets |
 | `RecoverySheetPrinter.print` | `NSPrintOperation` | `RecoverySheetPrinting.swift`: the same PDF through `UIPrintInteractionController` |
 | `UpdaterService` | Sparkle | none: TestFlight / App Store |
@@ -110,8 +110,9 @@ backups.
 
 ## Where things stand (2026-11-30)
 
-`upstream/` points at upstream `main` 567f33a (165 commits on from 313fd83): every feature the Mac
-app gained since is ported (table above). All 505 unit tests and the three UI tests pass on the
+`upstream/` points at upstream `main` 4405915 (165 commits on from 313fd83, then the
+`claude@portable` merge): every feature the Mac app gained since is ported (table above). All 507
+unit tests and the three UI tests pass on the
 iOS 27.2 simulator (iPhone 18 Pro; Xcode 27.2 needed `sudo xcodebuild -runFirstLaunch` first).
 
 New on iOS with this bump:
@@ -148,11 +149,8 @@ Next, in order:
 
 ## Upstream changes needed
 
-- `SignetTests/Layer2BrandingTests.swift` imports AppKit unconditionally (its AppKit test is
-  already behind `#if canImport(AppKit)`); guard the import too and drop the exclusion in
-  `project.yml`.
-
-Earlier ones are done. The first set (iOS wallet folder in `TezosClientStore`, the process-based
+None outstanding: `claude@portable` (merged in 4405915) guarded `Layer2BrandingTests`' AppKit
+import and gave `DomainReminderService` its off-Mac hooks. The first set (iOS wallet folder in `TezosClientStore`, the process-based
 lock tests kept off iOS, the first `SIGNET_NO_SHIELDED` use in a test) landed on upstream `main`
 in 313fd83.
 

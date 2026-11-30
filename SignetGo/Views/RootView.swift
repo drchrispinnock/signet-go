@@ -31,7 +31,6 @@ struct RootView: View {
     @AppStorage(Disclaimer.key) private var showsDisclaimer = true
     @State private var disclaimerShown = false
     private let isTestHost = SignetApp.isTestHost
-    @State private var reminders = DomainReminderService.shared
     @AppStorage(DomainReminderSettings.key) private var domainRemindersOn = true
 
     var body: some View {
@@ -108,7 +107,7 @@ struct RootView: View {
         }
         .preferredColorScheme(appearance.colorScheme)
         // Tezos Domains expiry reminders: at launch, then once a day while the app runs; the
-        // alert waits until no sheet is up (upstream's rule: never on a half-finished operation).
+        // alert waits until nothing is up on the main window (DomainReminderAlert.swift).
         .task {
             guard !isTestHost else { return }
             while !Task.isCancelled {
@@ -117,17 +116,6 @@ struct RootView: View {
             }
         }
         .onChange(of: domainRemindersOn) { Task { await checkDomainReminders() } }
-        .alert(reminders.pending?.title ?? "", isPresented: Binding(
-            get: { reminders.pending != nil && sheet == nil && !disclaimerShown },
-            set: { if !$0 { reminders.pending = nil } }
-        ), presenting: reminders.pending) { reminder in
-            if let url = reminder.url {
-                Button(reminder.button) { UIApplication.shared.open(url) }
-            }
-            Button("OK", role: .cancel) {}
-        } message: { reminder in
-            Text(reminder.message)
-        }
         // Remembered passwords go when the device locks (as on the Mac when it sleeps or locks).
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
             model.forgetRememberedPassphrases()
@@ -186,6 +174,6 @@ struct RootView: View {
         guard let names = await model.ownedDomainNamesForReminders() else { return }
         let now = Date()
         model.expiringDomains = names.filter { DomainReminders.isDueSoon($0.expires, now: now) }.sorted { $0.expires < $1.expires }
-        await reminders.deliverDue(names, now: now)
+        await DomainReminderService.shared.deliverDue(names, now: now)
     }
 }

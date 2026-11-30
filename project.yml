@@ -28,7 +28,6 @@ targets:
           - "QRCode.swift"
           - "PublicHTTPClient.swift"
           - "QRScanner.swift"   # AVFoundation on macOS; iOS scans with VisionKit (QRScannerView)
-          - "DomainReminderService.swift"   # NSAlert; replaced in SignetGo/Platform
       - path: upstream/Signet/Services/tzel_blake2s.c
         compilerFlags: "-O3"
       - path: upstream/Signet/Resources/taquito-bridge.js
@@ -65,7 +64,6 @@ targets:
       - path: upstream/SignetTests
         excludes:
           - "QRCodeTests.swift"
-          - "Layer2BrandingTests.swift"   # imports AppKit unconditionally (upstream fix wanted: docs/PLAN.md)
           - "UpdaterTests.swift"
           - "BuyWebViewTests.swift"
           - "MtPelerinTests.swift"   # Buy is never included

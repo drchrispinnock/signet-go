@@ -198,9 +198,8 @@ struct SettingsView: View {
         testReminderNote = "Looking up your names…"
         guard let names = await model.ownedDomainNamesForReminders() else { testReminderNote = "Tezos Domains could not be read."; return }
         guard !names.isEmpty else { testReminderNote = "None of your accounts owns a Tezos Domains name."; return }
-        testReminderNote = await DomainReminderService.shared.showTest(names)
-            ? "The reminder appears when you close Settings."
-            : "None of your names is still current."
+        testReminderNote = nil
+        if !(await DomainReminderService.shared.showTest(names)) { testReminderNote = "None of your names is still current." }
     }
 
     /// Features being tried out; each says what it changes.

@@ -102,7 +102,8 @@ certificate of team `CP8YGC8C4P` (`DEVELOPMENT_TEAM` in `project.yml`).
   `SignetApp.makeModel`: no backups, no `~/.tezos-client` import, shielded store in memory).
 - `SignetGo/Platform`: replacements for Mac-only upstream files, same type names and API
   (`LedgerHID` over Bluetooth LE, `PublicHTTPClient` on Network.framework, `ImageLoader`/`ArtworkCache` on `UIImage`, `QRCode` on Core Image,
-  `DomainReminderService` publishing its alert for `RootView`, `AirGapPanel` (upstream's `presentPanel`/`closePanel` hook: a
+  `DomainReminderAlert` (upstream's off-Mac `freeMainWindow`/`present` hooks for the domain
+  reminder alert), `AirGapPanel` (upstream's `presentPanel`/`closePanel` hook: a
   window above the sheets), `RecoverySheetPrinting` through UIKit's print panel) and iOS-only care
   (`AppLock`: Face ID or passcode at launch and after a grace period, and the privacy cover,
   in a window of its own above the sheets; UI tests launch with `-appLockEnabled NO`;

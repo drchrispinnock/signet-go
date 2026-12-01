@@ -103,7 +103,7 @@ struct CameraScanner: UIViewRepresentable {
         private var seen: [String: Date] = [:]
 
         let session = AVCaptureSession()
-        private let queue = DispatchQueue(label: "org.tezos.signet.go.qr-camera")
+        private let queue = DispatchQueue(label: "org.signetwallet.signet.go.qr-camera")
 
         init(continuous: Bool, onCode: @escaping (String) -> Void, onFailure: @escaping (Error) -> Void) {
             self.continuous = continuous

@@ -38,12 +38,18 @@ struct SignetApp: App {
 
     @State private var model = SignetApp.makeModel()
     @State private var appLock = AppLock()
+    /// Listens for dApp requests for a short while in the background and announces them.
+    @State private var dappRelay: DAppBackgroundRelay?
 
     var body: some Scene {
         WindowGroup {
             RootView(model: model, appLock: appLock)
                 // signet://?type=tzip10&data=<pairing code>: dApp pairing links.
                 .onOpenURL { url in model.handleIncomingURL(url) }
+                .task {
+                    guard !Self.isTestHost, dappRelay == nil else { return }
+                    dappRelay = DAppBackgroundRelay(model: model)
+                }
         }
     }
 }

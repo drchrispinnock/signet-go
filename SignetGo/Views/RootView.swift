@@ -103,6 +103,8 @@ struct RootView: View {
         }
         // A signet:// pairing link opens Connect, which pairs with it.
         .onChange(of: model.pendingPairingCode) { _, code in
+            // The dApp is in a browser on this phone: notifications bring the user back for its request.
+            if code != nil, !isTestHost { DAppBackgroundRelay.requestPermission() }
             if code != nil, sheet != .connectDApp { sheet = .connectDApp }
         }
         .preferredColorScheme(appearance.colorScheme)

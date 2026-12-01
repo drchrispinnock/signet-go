@@ -9,6 +9,8 @@ struct ConnectDAppView: View {
     @State private var isPairing = false
     @State private var message: String?
     @State private var scanning = false
+    /// The code came in a signet:// link, so the dApp is in a browser on this phone.
+    @State private var fromLink = false
 
     private var dapps: DAppConnectionManager { model.dapps }
 
@@ -46,7 +48,15 @@ struct ConnectDAppView: View {
             case .waiting(let name):
                 Section { HStack { ProgressView(); Text("Pairing with \(name)… waiting for the dApp to answer over the relay.").font(.callout).foregroundStyle(.secondary) } }
             case .paired(let name):
-                Section { Text("Paired with \(name). It will now ask for permission.").font(.callout).foregroundStyle(.green) }
+                Section {
+                    Text("Paired with \(name). It will now ask for permission.").font(.callout).foregroundStyle(.green)
+                    if fromLink {
+                        // iOS pauses the browser while Signet Go is in front, so the dApp can only
+                        // ask once the user is back there (DAppBackgroundRelay).
+                        Label("Go back to your browser (◀ at the top left) so \(name) can send its request. Signet Go keeps listening for a little while and shows a notification when it arrives.", systemImage: "arrow.uturn.backward")
+                            .font(.callout)
+                    }
+                }
             case .failed(let why):
                 Section { Text(why).font(.callout).foregroundStyle(.red) }
             case .idle:
@@ -98,6 +108,7 @@ struct ConnectDAppView: View {
     private func takePendingCode() {
         guard let pending = model.pendingPairingCode else { return }
         model.pendingPairingCode = nil
+        fromLink = true
         code = pending
         pair()
     }

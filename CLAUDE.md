@@ -74,7 +74,7 @@ certificate and the team are set up, and Xcode registers new devices on the firs
 ```sh
 xcodebuild -project SignetGo.xcodeproj -scheme SignetGo -destination 'id=<device id>' -derivedDataPath build -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
 xcrun devicectl device install app --device <device id> build/Build/Products/Debug-iphoneos/Signet.app
-xcrun devicectl device process launch --device <device id> org.tezos.signet.go
+xcrun devicectl device process launch --device <device id> org.signetwallet.signet.go
 ```
 
 UI tests (`Tests/SignetUITests`, XCTest UI testing, target `SignetUITests`) drive the real app
@@ -86,6 +86,12 @@ screenshots and hierarchies are in the result bundle (`-resultBundlePath`, then
 numeric (`v0.2` → 0.2, as App Store Connect requires), the build number from the commit count,
 and `SignetGitDescribe` for Settings.
 
+TestFlight: `scripts/testflight.sh` archives (Release) and uploads to App Store Connect, signed
+with the Apple Distribution certificate through the Xcode account; `--export` writes
+`build/export/Signet.ipa` instead. Commit and tag first (the build number is the commit count, so
+each upload needs a new commit). It runs with Homebrew off `PATH`: Homebrew's rsync breaks the
+export ("Copy failed").
+
 Live network tests are opt-in as upstream: `TEST_RUNNER_SIGNET_NETWORK_TESTS=1 xcodebuild … test`.
 Ad-hoc signing is refused for the iOS SDK; device builds use the Apple Development
 certificate of team `CP8YGC8C4P` (`DEVELOPMENT_TEAM` in `project.yml`).
@@ -93,7 +99,7 @@ certificate of team `CP8YGC8C4P` (`DEVELOPMENT_TEAM` in `project.yml`).
 ## Layout
 
 - `project.yml`: target `SignetGo` (module and product name `Signet`, so upstream's
-  `@testable import Signet` tests work; bundle id `org.tezos.signet.go`, display name
+  `@testable import Signet` tests work; bundle id `org.signetwallet.signet.go`, display name
   "Signet Go"), compiling `upstream/Signet/{Models,ViewModels,Services}` less the Mac-only
   files listed there, plus `SignetGo/`. Target `SignetTests` compiles `upstream/SignetTests`
   less the excluded files (each with its reason) plus `Tests/SignetGoTests`. Both define

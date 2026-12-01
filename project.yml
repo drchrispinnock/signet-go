@@ -1,6 +1,6 @@
 name: SignetGo
 options:
-  bundleIdPrefix: org.tezos
+  bundleIdPrefix: org.signetwallet
   deploymentTarget:
     iOS: "18.0"
   xcodeVersion: "27.0"
@@ -37,13 +37,16 @@ targets:
       - path: SignetGo
         excludes:
           - "Resources/bip39-english.txt"
+          - "Resources/PrivacyInfo.xcprivacy"
       - path: SignetGo/Resources/bip39-english.txt
+        buildPhase: resources
+      - path: SignetGo/Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Signet
         PRODUCT_MODULE_NAME: Signet
-        PRODUCT_BUNDLE_IDENTIFIER: org.tezos.signet.go
+        PRODUCT_BUNDLE_IDENTIFIER: org.signetwallet.signet.go
         # Shared with upstream: code that only the shielded (TzEL) views need stays out.
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SIGNET_NO_SHIELDED"
         INFOPLIST_FILE: SignetGo/Info.plist
@@ -79,7 +82,7 @@ targets:
       - target: SignetGo
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.tezos.signet.go.tests
+        PRODUCT_BUNDLE_IDENTIFIER: org.signetwallet.signet.go.tests
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SIGNET_NO_SHIELDED"
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Signet.app/Signet"
@@ -93,7 +96,7 @@ targets:
       - target: SignetGo
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.tezos.signet.go.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: org.signetwallet.signet.go.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: SignetGo
 schemes:

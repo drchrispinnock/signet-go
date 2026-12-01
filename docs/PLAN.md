@@ -129,6 +129,13 @@ New on iOS with this bump:
 - Info.plist: `NSAllowsLocalNetworking` and a local network usage string, so plain HTTP reaches
   a local node as upstream's `EndpointPolicy` allows.
 
+TestFlight: bundle id `org.signetwallet.signet.go` (was `org.tezos.signet.go`; a phone with
+the old development build keeps it as a separate app). `v0.1` is tagged and uploaded with
+`scripts/testflight.sh`. Also new: `DAppBackgroundRelay` keeps Octez Connect listening for
+iOS's background time after Signet Go leaves the foreground (a pairing link from Safari) and
+announces a request by a local notification; `PrivacyInfo.xcprivacy` (no tracking, no data
+collected; UserDefaults and file timestamps).
+
 Tried on the iPhone: Scan QR code imported a key. The scanner is AVFoundation (a capture session
 with a QR metadata output): VisionKit's `DataScannerViewController` ran the camera but drew no
 picture inside a sheet on the device. Mainnet imports still require a password (`KeyPolicy`), as
@@ -143,8 +150,7 @@ Next, in order:
    sheet; Domains tab and a reminder on mainnet; a Shadownet withdrawal from Etherlink.
 2. Still open from before: the "Watch an address" typing report (UI tests pass on the
    simulator; ask which way it was opened and whether a hardware keyboard is paired), the app
-   lock on the phone, Face ID for key passwords (waits on `ENCLAVE.md`), TestFlight (App Store
-   Connect record, then a `v0.1` tag), polish (launch screen, iPad, Dynamic Type), Ledger over
+   lock on the phone, Face ID for key passwords (waits on `ENCLAVE.md`), polish (launch screen, iPad, Dynamic Type), Ledger over
    Bluetooth with a device.
 
 ## Upstream changes needed
